@@ -28,5 +28,9 @@ __zsh_llm_apply() {
 
 zle -N __zsh_llm_apply
 
-bindkey -M emacs "${ZSH_LLM_BINDKEY:-$'\e\\'}" __zsh_llm_apply
-bindkey -M viins "${ZSH_LLM_BINDKEY:-$'\e\\'}" __zsh_llm_apply
+# $'...' is not expanded inside double quotes, so resolve the default unquoted.
+() {
+  local key=${ZSH_LLM_BINDKEY:-$'\e\\'}
+  bindkey -M emacs "$key" __zsh_llm_apply
+  bindkey -M viins "$key" __zsh_llm_apply
+}

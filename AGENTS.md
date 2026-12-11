@@ -125,6 +125,8 @@ explicit CI gate requires them. Use proportionate syntax checks, `--help`,
 `--context`, diff inspection and safe operational readback. Model/FFmpeg smoke
 checks must use disposable directories and synthetic inputs, never user media.
 Check cleanup and buffer preservation when touching process lifecycle or ZLE.
+`zsh test/zle-widget-smoke.zsh` drives the real widget and default key binding
+in an isolated `zsh -f` pty with a fake `zsh-llm`; it needs no provider or login.
 Do not turn an LLM result into an `eval` inside the helper. The optional shell
 syntax check uses parse-only `-n`, with startup files disabled; it does not prove
 that command arguments or tool semantics are correct.
