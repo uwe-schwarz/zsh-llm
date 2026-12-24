@@ -41,8 +41,7 @@ Claude's default. Models resolve from `--model`, then the selected provider's
 `ZSH_LLM_{CLAUDE,CODEX,GROK}_MODEL`, then its default. Reject known model/provider
 mismatches before spawning a CLI; never infer or switch the provider implicitly.
 
-Use native executables. Fleet `~/bin/{claude,codex,grok}` links target `agent-run`,
-which reloads the personal environment; the helper bypasses those links.
+Use the native provider executables found in `PATH`.
 `ZSH_LLM_{CLAUDE,CODEX,GROK}_BIN` can explicitly select a native executable.
 Never insert prompt text into a shell command used to launch a provider.
 
