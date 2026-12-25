@@ -18,10 +18,12 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
 
 mkdir -- $tmp/bin $tmp/home
-# Fake helper: records its arguments, then fails or prints a marker command.
+# Fake helper: records its arguments and input, then fails or prints a marker command.
 cat >$tmp/bin/zsh-llm <<EOF
 #!/bin/sh
-printf '%s\n' "\$*" >>'$tmp/calls'
+[ "\$1" = --stdin ] || exit 2
+IFS= read -r request
+printf '%s %s\n' "\$*" "\$request" >>'$tmp/calls'
 read -r mode <'$tmp/mode'
 if [ "\$mode" = fail ]; then
   printf 'fake provider failure\n' >&2
@@ -73,14 +75,14 @@ text='list big files'
 run_case fail $text 4
 [[ $probe_buffer == $text ]] || fail "failure changed buffer to: $probe_buffer"
 [[ $probe_cursor == $(( ${#text} - 4 )) ]] || fail "failure moved cursor to $probe_cursor"
-[[ $calls == "-- $text" ]] || fail "unexpected helper call: $calls"
+[[ $calls == "--stdin $text" ]] || fail "unexpected helper call: $calls"
 print 'ok - provider failure keeps buffer and cursor'
 
 run_case ok 'make marker' 2
 expected="touch $tmp/executed"
 [[ $probe_buffer == $expected ]] || fail "success buffer is: $probe_buffer"
 [[ $probe_cursor == ${#expected} ]] || fail "success cursor is $probe_cursor"
-[[ $calls == '-- make marker' ]] || fail "unexpected helper call: $calls"
+[[ $calls == '--stdin make marker' ]] || fail "unexpected helper call: $calls"
 
 run_case ok '   ' 1
 [[ $probe_buffer == '   ' && $probe_cursor == 2 ]] || fail 'whitespace buffer changed'

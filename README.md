@@ -40,4 +40,5 @@ default with `ZSH_LLM_PROVIDER`; override a model with `--model` or
 The old global `ZSH_LLM_MODEL` is ignored.
 Use `zsh-llm --help` for other options.
 
-For direct use from a checkout, run `bun bin/zsh-llm.js "your request"`.
+For direct use from a checkout, run `./bin/zsh-llm.js "your request"`.
+To pass a request beginning with a dash, use `printf '%s\n' '--help' | zsh-llm --stdin`.

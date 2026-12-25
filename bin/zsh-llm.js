@@ -1,4 +1,4 @@
-#!/usr/bin/env bun
+#!/usr/bin/env -S bun --no-env-file
 
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -23,7 +23,8 @@ function parseArgs(argv) {
     if (Object.hasOwn(values, arg)) {
       if (i + 1 === argv.length || !argv[i + 1].trim()) throw new Error(`Missing value for ${arg}.`);
       opts[values[arg]] = argv[++i];
-    } else if (arg === "--context") opts.context = true;
+    } else if (arg === "--stdin") opts.stdin = true;
+    else if (arg === "--context") opts.context = true;
     else if (arg === "-h" || arg === "--help") opts.help = true;
     else if (arg.startsWith("-")) throw new Error(`Unknown option: ${arg}`);
     else opts._.push(arg);
@@ -41,6 +42,7 @@ function helpText() {
   -s, --system TEXT    replace instructions; runtime context is always added
       --shell PATH    override automatic calling-shell detection
       --context       print runtime context without contacting a model
+      --stdin         read the request from standard input (up to 2 MiB)
       --timeout SECS  request timeout (default: 120)
   -h, --help           show help
 
@@ -48,6 +50,24 @@ Environment: ZSH_LLM_PROVIDER, ZSH_LLM_CLAUDE_MODEL, ZSH_LLM_CODEX_MODEL,
 ZSH_LLM_GROK_MODEL, ZSH_LLM_REASONING_EFFORT, ZSH_LLM_SYSTEM,
 ZSH_LLM_TIMEOUT, ZSH_LLM_BINDKEY. Legacy ZSH_LLM_MODEL is ignored.
 Uses an existing CLI account login, never an API key. Suggestions are not executed.`;
+}
+
+async function readRequest(signal) {
+  signal.throwIfAborted();
+  const chunks = [];
+  let bytes = 0;
+  const cancel = () => process.stdin.destroy(signal.reason);
+  signal.addEventListener("abort", cancel, { once: true });
+  try {
+    for await (const chunk of process.stdin) {
+      bytes += chunk.length;
+      if (bytes > 2 * 1024 * 1024) throw new Error("Request exceeded the size limit.");
+      chunks.push(chunk);
+    }
+    return Buffer.concat(chunks).toString("utf8");
+  } finally {
+    signal.removeEventListener("abort", cancel);
+  }
 }
 
 function spinner(message) {
@@ -79,7 +99,8 @@ async function main() {
   try {
     const context = await runtimeContext(opts.shell, abort.signal);
     if (opts.context) { console.log(JSON.stringify(context, null, 2)); return; }
-    const prompt = opts._.join(" ").trim();
+    if (opts.stdin && opts._.length) throw new Error("Use either --stdin or a request argument.");
+    const prompt = (opts.stdin ? await readRequest(abort.signal) : opts._.join(" ")).trim();
     if (!prompt) throw new Error("Provide a request or command; see zsh-llm --help.");
     const provider = opts.provider || process.env.ZSH_LLM_PROVIDER || "claude";
     if (!Object.hasOwn(PROVIDERS, provider)) throw new Error("Provider must be claude, codex, or grok.");
